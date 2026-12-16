@@ -292,7 +292,10 @@ def build_web_result(code, api_key):
             "（Yahoo Finance側の仕様変更で一時的に取得できない場合もあります）"
         )
 
-    name = info.get("longName") or info.get("shortName") or code
+    try:
+        name = fetch_japanese_name(code)  # 日本語の社名（Yahoo!ファイナンス）
+    except Exception:
+        name = info.get("longName") or info.get("shortName") or code  # 取れなければ英語名
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     out = [f"### {name}（{code}）\nデータ取得: Yahoo Finance（{now} 時点）"]
 
@@ -360,11 +363,7 @@ def build_web_result(code, api_key):
         ]
     )
 
-    try:
-        search_name = fetch_japanese_name(code)
-    except Exception:
-        search_name = name  # 取得できなければ英語名で検索
-    out.append(build_qualitative_md(api_key, code, search_name, facts, dissolution))
+    out.append(build_qualitative_md(api_key, code, name, facts, dissolution))
     return out
 
 
@@ -651,16 +650,17 @@ with st.container(horizontal=True):
     run_web = st.button("Webデータで分析（APIキーは任意）")
     run_pdf = st.button("有報PDFで分析（APIキー必要）")
 
-# 銘柄コードが入っていれば、Yahoo!リアルタイム検索（SNSの反応）へのリンクを出す
+# Yahoo!リアルタイム検索（SNSの反応）へのリンク。銘柄のリンクは銘柄コードが入っているときだけ出す
+links = []
 if code:
-    links = []
     try:
         jp_name = fetch_japanese_name(code)
         links.append(f"[{jp_name} 株価]({realtime_search_url(jp_name + ' 株価')})")
     except Exception:
         pass  # 社名が取れなければ銘柄コードのリンクだけ出す
     links.append(f"[{code}]({realtime_search_url(code)})")
-    st.markdown("Yahoo!リアルタイム検索: " + "　".join(links), width=CONTENT_WIDTH)
+links.append(f"[日経平均]({realtime_search_url('日経平均')})")
+st.markdown("Yahoo!リアルタイム検索: " + "　".join(links), width=CONTENT_WIDTH)
 
 if run_pdf:
     if not api_key:
