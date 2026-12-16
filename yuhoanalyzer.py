@@ -99,7 +99,7 @@ def fetch_web_data(code):
     return info, inc, bs
 
 
-def market_metrics(info):
+def market_metrics(info, code):
     """株価連動の指標（現在の株価ベース）。"""
     price = info.get("currentPrice") or info.get("regularMarketPrice")
     div_rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate")
@@ -109,7 +109,8 @@ def market_metrics(info):
         "PER": fmt_times(info.get("trailingPE")),
         "PBR": fmt_times(info.get("priceToBook")),
         "配当利回り": fmt_pct(div_yield, signed=False),
-        "信用倍率": "取得不可（証券会社サイト等で確認してください）",
+        "信用倍率": "[株探の信用残ページで確認]"
+        f"(https://kabutan.jp/stock/kabuka?code={code}&margin_balances=1&ashi=day)",
     }, price
 
 
@@ -275,7 +276,7 @@ def build_web_result(code, api_key):
     )
 
     # --- 2. 投資指標・財務安全性 ---
-    metrics, price = market_metrics(info)
+    metrics, price = market_metrics(info, code)
     latest = max(bs.columns)
     bs_label = f"（{period_label(latest)}末）"
     total_assets = get_val(bs, latest, "Total Assets")
@@ -415,7 +416,7 @@ def build_pdf_result(api_key, company_input, code, pdf_text):
     if code:
         try:
             info, _, _ = fetch_web_data(code)
-            metrics, _ = market_metrics(info)
+            metrics, _ = market_metrics(info, code)
             now = datetime.now().strftime("%Y-%m-%d %H:%M")
             table = "| 項目 | 数値・内容 |\n|:---|:---|\n" + "\n".join(f"| {k} | {v} |" for k, v in metrics.items())
             out.append(f"### 市場指標（Yahoo Finance・{now} 時点）\n" + table)
