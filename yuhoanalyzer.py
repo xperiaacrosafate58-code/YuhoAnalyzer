@@ -5,6 +5,7 @@ import time
 import unicodedata
 import urllib.request
 from datetime import datetime
+from urllib.parse import quote_plus
 
 import altair as alt
 import pandas as pd
@@ -634,7 +635,6 @@ if uploaded_file is not None:
     else:
         st.warning("PDFから文字を抽出できませんでした。スキャン画像のPDFの可能性があります。")
 
-# ボタンを左詰めで横に並べる
 def on_invalid_key():
     """キーが無効だったとき: 分析を中断し（前回の結果も消す）、入力欄の下にメッセージを出す。"""
     st.session_state["invalid_key"] = api_key
@@ -642,9 +642,25 @@ def on_invalid_key():
     show_invalid_key()
 
 
+def realtime_search_url(query):
+    return f"https://search.yahoo.co.jp/realtime/search?p={quote_plus(query)}&ei=UTF-8&ifr=tl_sc"
+
+
+# ボタンを左詰めで横に並べる
 with st.container(horizontal=True):
     run_web = st.button("Webデータで分析（APIキーは任意）")
     run_pdf = st.button("有報PDFで分析（APIキー必要）")
+
+# 銘柄コードが入っていれば、Yahoo!リアルタイム検索（SNSの反応）へのリンクを出す
+if code:
+    links = []
+    try:
+        jp_name = fetch_japanese_name(code)
+        links.append(f"[{jp_name} 株価]({realtime_search_url(jp_name + ' 株価')})")
+    except Exception:
+        pass  # 社名が取れなければ銘柄コードのリンクだけ出す
+    links.append(f"[{code}]({realtime_search_url(code)})")
+    st.markdown("Yahoo!リアルタイム検索: " + "　".join(links), width=CONTENT_WIDTH)
 
 if run_pdf:
     if not api_key:
